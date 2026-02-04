@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>나만의 검 도감 - Ver 1.4.9</title>
+    <style>
+        body { font-family: 'Apple SD Gothic Neo', sans-serif; background-color: #121212; color: #e0e0e0; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .header-container { text-align: center; margin-bottom: 20px; }
+        h1 { margin-bottom: 5px; color: #ffffff; display: inline-block; }
+        /* 버전 정보 업데이트 */
+        .author { font-size: 0.85rem; color: #888; margin-left: 10px; vertical-align: bottom; }
+
+        .controls { display: flex; flex-direction: column; align-items: center; gap: 20px; width: 100%; max-width: 450px; margin-bottom: 20px; }
+        .input-section { background: #1e1e1e; padding: 25px; border-radius: 15px; width: 100%; box-shadow: 0 10px 30px rgba(0,0,0,0.7); border: 1px solid #333; box-sizing: border-box; }
+        
+        label { display: block; margin-top: 12px; font-size: 0.85rem; color: #aaa; margin-bottom: 5px; }
+        input, select, button { width: 100%; padding: 10px; margin: 0 0 5px 0; border-radius: 8px; border: 1px solid #444; box-sizing: border-box; background: #2a2a2a; color: white; }
+        
+        .enhance-badge-input {
+            background-color: #333; color: #f1c40f; font-weight: bold; padding: 8px 12px; border-radius: 8px; border: 1px solid #555; min-width: 50px; text-align: center; display: flex; align-items: center; justify-content: center; font-size: 1rem;
+        }
+
+        #previewContainer { width: 100%; height: 100px; border: 2px dashed #444; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-top: 5px; background: #1a1a1a; cursor: pointer; overflow: hidden; }
+        #previewContainer img { max-height: 100%; }
+
+        /* --- 지도 스타일 --- */
+        .map-section { width: 100%; max-width: 650px; margin: 0 auto 30px auto; text-align: center; }
+        .world-map-svg { width: 100%; height: auto; filter: drop-shadow(0 0 10px rgba(0,0,0,0.5)); background: #1a1a1a; border-radius: 15px; border: 1px solid #333; }
+        .land { fill: #3a3a3a; stroke: #121212; stroke-width: 1.5; transition: fill 0.3s ease; }
+        
+        .add-btn { background-color: #3498db; border: none; font-weight: bold; cursor: pointer; margin-top: 15px; padding: 12px; }
+        .edit-mode-btn { background-color: #e67e22 !important; }
+
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; width: 100%; max-width: 1100px; }
+        
+        /* 카드 스타일 수정: 기본 테두리 추가 및 커서 변경 */
+        .sword-card { background: #252525; border-radius: 15px; padding: 15px; text-align: center; position: relative; border: 2px solid #444; height: 380px; display: flex; flex-direction: column; justify-content: space-between; transition: 0.3s; cursor: pointer; }
+        .sword-card:hover { transform: translateY(-5px); }
+
+        .name-container { white-space: nowrap; overflow: hidden; width: 100%; margin-bottom: 2px; }
+        .name { font-weight: bold; color: #fff; display: inline-block; }
+        
+        .myth-info { background: rgba(0, 0, 0, 0.3); border-radius: 5px; padding: 4px; margin: 5px 0; font-size: 0.8rem; display: flex; justify-content: center; gap: 5px; align-items: center; border: 1px solid #333; }
+        .god-name { font-weight: bold; }
+        .myth-source { background: #333; color: #ddd; padding: 1px 6px; border-radius: 4px; font-size: 0.7rem; }
+
+        .start-info { font-size: 0.75rem; color: #777; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 5px; }
+        .sword-img { width: 100%; height: 140px; object-fit: contain; background: #1a1a1a; border-radius: 10px; margin-bottom: 10px; }
+        
+        /* 특수 타입은 테두리 색상보다 우선순위를 높임 */
+        .type-special { border-color: #9b59b6 !important; box-shadow: 0 0 15px rgba(155, 89, 182, 0.4); }
+        .enhance-level { font-size: 1.4rem; font-weight: 800; color: #f1c40f; }
+        
+        .card-btns { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
+        /* 버튼 클릭 시 카드 클릭 이벤트 전파 방지용 스타일은 필요 없음, JS에서 처리 */
+        .small-btn { width: auto; padding: 5px 12px; font-size: 0.75rem; cursor: pointer; border-radius: 5px; border: 1px solid #444; background: #333; color: #ccc; z-index: 2; }
+        .small-btn:hover { background: #444; color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="header-container">
+        <h1>🗡️ 나만의 검 도감</h1>
+        <span class="author">이유진 제작 (Ver 1.4.9)</span>
+    </div>
+
+    <div class="controls">
+        <div class="input-section" id="inputSection">
+            <h3 id="formTitle" style="margin: 0 0 10px 0; font-size: 1rem; color: #3498db;">새 검 등록</h3>
+            <label>검 이미지 (Ctrl+V 붙여넣기)</label>
+            <div id="previewContainer" tabindex="0"><span>클릭 후 이미지 붙여넣기</span></div>
+
+            <label>검 이름</label>
+            <input type="text" id="name" placeholder="검 이름을 입력하세요">
+            
+            <label>신화 정보 선택</label>
+            <div style="display: flex; gap: 10px;">
+                <select id="mythSelect" style="flex: 1;" onchange="updateMapColorFromDropdown()">
+                    <option value="none">신화 선택...</option>
+                    <option value="kr">한국 (환웅/해모수)</option>
+                    <option value="jp">일본 (아마테라스/스사노오)</option>
+                    <option value="cn">중국 (반고/여와)</option>
+                    <option value="india">인도 (시바/비슈누)</option>
+                    <option value="nordic">북유럽 (오딘/토르)</option>
+                    <option value="greek">그리스 (제우스/하데스)</option>
+                    <option value="egypt">이집트 (라/아누비스)</option>
+                    <option value="american">아메리카 (케찰코아틀)</option>
+                    <option value="other">기타 / 미분류</option>
+                </select>
+                <input type="text" id="godName" placeholder="신 이름 (예: 오딘)" style="flex: 1;">
+            </div>
+
+            <label>검 종류 / 강화 단계</label>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <select id="type" style="flex: 1;">
+                    <option value="일반">일반</option>
+                    <option value="특수">특수</option>
+                </select>
+                <input type="range" id="enhance" min="0" max="20" value="0" style="flex: 2; cursor: pointer;" oninput="updateLabel(this.value)">
+                <div id="currentEnhanceDisplay" class="enhance-badge-input">+0</div>
+            </div>
+
+            <label>시작 정보</label>
+            <input type="text" id="startName" placeholder="원래 이름(시작한 검)">
+            
+            <button class="add-btn" id="submitBtn" onclick="addSword()">도감 등록</button>
+            <button class="add-btn" id="cancelBtn" onclick="cancelEdit()" style="display:none; background-color: #555;">수정 취소</button>
+        </div>
+    </div>
+
+    <div class="map-section">
+        <h4 style="color: #666; font-size: 0.8rem; margin-bottom: 10px; letter-spacing: 1px;">MYTHOLOGY MAP (KOREA CENTER)</h4>
+        <svg class="world-map-svg" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg">
+            <path id="map-nordic" class="land" d="M110,60 L140,55 L160,70 L150,110 L120,115 L100,100 Z" />
+            <path id="map-eu-main" class="land" d="M70,120 L120,115 L150,130 L130,160 L70,150 Z" />
+            <path id="map-greek" class="land" d="M140,160 L170,160 L160,185 L145,180 Z" />
+            <path id="map-af" class="land" d="M60,170 L130,180 L170,240 L130,360 L70,320 L40,220 Z" />
+            <path id="map-ru" class="land" d="M170,70 L480,70 L530,120 L480,160 L170,120 Z" />
+            <path id="map-cn" class="land" d="M230,140 L430,160 L410,240 L310,230 L250,200 Z" />
+            <path id="map-india" class="land" d="M260,220 L330,220 L295,300 Z" />
+            <path id="map-kr" class="land" d="M430,170 L455,170 L455,195 L430,190 Z" />
+            <path id="map-jp" class="land" d="M475,170 L500,180 L485,220 L470,210 Z" />
+            <path id="map-oc" class="land" d="M410,320 L510,320 L510,380 L420,390 Z" />
+            <path id="map-na" class="land" d="M750,140 L720,110 L730,60 L800,50 L870,60 L900,120 L890,170 L820,200 L780,170 Z" />
+            <path id="map-sa" class="land" d="M840,220 L920,230 L950,310 L910,410 L860,360 Z" />
+        </svg>
+    </div>
+
+    <div class="grid-container" id="grid"></div>
+
+    <script>
+        // 1. 데이터 저장소 버전 업데이트 (v1.4.9)
+        let collection = JSON.parse(localStorage.getItem('mySwordCollection_v1.4.9')) || [];
+        let currentImageData = "";
+        let editIndex = -1; 
+
+        // 신화별 설정 데이터
+        const mythData = {
+            "none":     { label: "미분류", mapIds: [], color: "#aaaaaa" },
+            "kr":       { label: "한국",   mapIds: ["map-kr"], color: "#82ccdd" },
+            "jp":       { label: "일본",   mapIds: ["map-jp"], color: "#e55039" },
+            "cn":       { label: "중국",   mapIds: ["map-cn"], color: "#e67e22" },
+            "india":    { label: "인도",   mapIds: ["map-india"], color: "#9b59b6" },
+            "nordic":   { label: "북유럽", mapIds: ["map-nordic"], color: "#3498db" },
+            "greek":    { label: "그리스", mapIds: ["map-greek"], color: "#00cec9" },
+            "egypt":    { label: "이집트", mapIds: ["map-af"], color: "#f1c40f" },
+            "american": { label: "아메리카", mapIds: ["map-na", "map-sa"], color: "#2ecc71" },
+            "other":    { label: "기타",   mapIds: ["map-oc", "map-ru", "map-eu-main"], color: "#ffffff" }
+        };
+
+        document.getElementById('previewContainer').addEventListener('paste', function(e) {
+            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+            for (let item of items) {
+                if (item.type.indexOf('image') !== -1) {
+                    const blob = item.getAsFile();
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        currentImageData = event.target.result;
+                        document.getElementById('previewContainer').innerHTML = `<img src="${currentImageData}">`;
+                    };
+                    reader.readAsDataURL(blob);
+                }
+            }
+        });
+
+        function updateLabel(val) { 
+            document.getElementById('currentEnhanceDisplay').innerText = `+${val}`; 
+        }
+
+        // [새로운 함수] 키(Key)를 기반으로 지도를 하이라이트하는 공통 함수
+        function highlightMapByKey(key) {
+            const data = mythData[key] || mythData["none"];
+
+            // 지도 초기화
+            document.querySelectorAll('.land').forEach(path => {
+                path.style.fill = "#3a3a3a"; 
+            });
+
+            // 선택된 지역 색칠
+            if (data.mapIds.length > 0) {
+                data.mapIds.forEach(id => {
+                    const el = document.getElementById(id);
+                    if(el) el.style.fill = data.color;
+                });
+            }
+        }
+
+        // 드롭다운 선택 시 호출되는 함수
+        function updateMapColorFromDropdown() {
+            const selectedValue = document.getElementById('mythSelect').value;
+            highlightMapByKey(selectedValue);
+        }
+
+        function adjustFontSize() {
+            document.querySelectorAll('.name').forEach(nameEl => {
+                let fontSize = 1.2;
+                const containerWidth = nameEl.parentElement.offsetWidth;
+                nameEl.style.fontSize = fontSize + "rem";
+                while (nameEl.offsetWidth > containerWidth && fontSize > 0.6) {
+                    fontSize -= 0.05;
+                    nameEl.style.fontSize = fontSize + "rem";
+                }
+            });
+        }
+
+        function render() {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+
+            let displayList = [...collection].sort((a, b) => b.enhance - a.enhance);
+
+            displayList.forEach((s) => {
+                const originalIndex = collection.indexOf(s);
+                const card = document.createElement('div');
+                card.className = `sword-card ${s.type === '특수' ? 'type-special' : ''}`;
+                
+                const myKey = s.mythKey || "none"; 
+                const mData = mythData[myKey] || mythData["none"];
+
+                // 2. 도감 테두리 색상 적용 (미분류가 아닐 경우에만)
+                if (myKey !== "none") {
+                    card.style.borderColor = mData.color;
+                }
+                
+                // 3. 카드 클릭 시 지도 하이라이트 이벤트 추가
+                card.onclick = function() {
+                    highlightMapByKey(myKey);
+                    // 클릭 시 부드럽게 상단 지도로 스크롤 이동 (선택 사항)
+                    // document.querySelector('.map-section').scrollIntoView({ behavior: 'smooth' });
+                };
+
+                const imgSrc = s.image || 'https://via.placeholder.com/150/1a1a1a/ffffff?text=No+Image';
+                const displayGod = s.godName ? s.godName : '???';
+
+                let startInfoText = "";
+                if (s.startName && !s.startName.includes("+0")) {
+                    startInfoText = `+0 ${s.startName}`;
+                } else {
+                    startInfoText = s.startName || '시작 정보 없음';
+                }
+
+                // 버튼 클릭 시 카드 클릭 이벤트(지도 하이라이트)가 발생하지 않도록 event.stopPropagation() 추가
+                card.innerHTML = `
+                    <img src="${imgSrc}" class="sword-img">
+                    <div style="width:100%">
+                        <div class="name-container"><div class="name">${s.name}</div></div>
+                        
+                        <div class="myth-info" style="border-color: ${mData.color};">
+                            <span class="myth-source" style="color: ${mData.color};">${mData.label}</span>
+                            <span class="god-name" style="color: ${mData.color};">${displayGod}</span>
+                        </div>
+
+                        <div class="start-info">${startInfoText}</div>
+                    </div>
+                    
+                    <div class="enhance-level">+${s.enhance}</div>
+                    
+                    <div class="card-btns">
+                        <button class="small-btn" onclick="event.stopPropagation(); startEdit(${originalIndex})">수정</button>
+                        <button class="small-btn" onclick="event.stopPropagation(); deleteSword(${originalIndex})">삭제</button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            adjustFontSize();
+        }
+
+        function addSword() {
+            const name = document.getElementById('name').value;
+            const godName = document.getElementById('godName').value; 
+            const mythKey = document.getElementById('mythSelect').value;
+            const type = document.getElementById('type').value;
+            const enhance = parseInt(document.getElementById('enhance').value);
+            const startName = document.getElementById('startName').value;
+
+            if(!name) return alert("검 이름을 입력해 주세요!");
+
+            const swordData = { 
+                name, godName, mythKey, type, enhance, startName, image: currentImageData 
+            };
+
+            if (editIndex > -1) {
+                collection[editIndex] = swordData;
+                editIndex = -1;
+                alert("수정되었습니다.");
+            } else {
+                collection.push(swordData);
+            }
+
+            saveAndReset();
+        }
+
+        function startEdit(index) {
+            editIndex = index;
+            const s = collection[index];
+            
+            document.getElementById('name').value = s.name;
+            document.getElementById('godName').value = s.godName || '';     
+            document.getElementById('mythSelect').value = s.mythKey || 'none';
+            document.getElementById('type').value = s.type;
+            document.getElementById('enhance').value = s.enhance;
+            document.getElementById('startName').value = s.startName;
+            currentImageData = s.image;
+            
+            if(s.image) {
+                document.getElementById('previewContainer').innerHTML = `<img src="${s.image}">`;
+            } else {
+                document.getElementById('previewContainer').innerHTML = "<span>클릭 후 이미지 붙여넣기</span>";
+            }
+            
+            updateLabel(s.enhance);
+            updateMapColorFromDropdown(); // 수정 모드 시 드롭다운 기준으로 지도 색칠
+            
+            document.getElementById('formTitle').innerText = "검 정보 수정 중...";
+            document.getElementById('formTitle').style.color = "#e67e22";
+            document.getElementById('submitBtn').innerText = "수정 완료";
+            document.getElementById('submitBtn').classList.add('edit-mode-btn');
+            document.getElementById('cancelBtn').style.display = "block";
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function cancelEdit() {
+            editIndex = -1;
+            saveAndReset();
+        }
+
+        function saveAndReset() {
+            // 1. 데이터 저장소 버전 업데이트 (v1.4.9)
+            localStorage.setItem('mySwordCollection_v1.4.9', JSON.stringify(collection));
+            
+            document.getElementById('name').value = '';
+            document.getElementById('godName').value = '';   
+            document.getElementById('mythSelect').value = 'none';
+            document.getElementById('startName').value = '';
+            document.getElementById('enhance').value = 0;
+            currentImageData = "";
+            document.getElementById('previewContainer').innerHTML = "<span>클릭 후 이미지 붙여넣기</span>";
+            
+            document.getElementById('formTitle').innerText = "새 검 등록";
+            document.getElementById('formTitle').style.color = "#3498db";
+            document.getElementById('submitBtn').innerText = "도감 등록";
+            document.getElementById('submitBtn').classList.remove('edit-mode-btn');
+            document.getElementById('cancelBtn').style.display = "none";
+            
+            updateLabel(0);
+            updateMapColorFromDropdown(); // 초기화 시 지도 색상 리셋
+            render();
+        }
+
+        function deleteSword(index) {
+            if(confirm("정말 삭제할까요?")) {
+                collection.splice(index, 1);
+                localStorage.setItem('mySwordCollection_v1.4.9', JSON.stringify(collection));
+                render();
+            }
+        }
+
+        window.onload = function() {
+            render();
+            updateMapColorFromDropdown();
+        };
+        window.onresize = adjustFontSize;
+    </script>
+</body>
+</html>
